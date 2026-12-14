@@ -30,3 +30,6 @@
 *.exe
 *.out
 *.app
+
+# Frames written by the CI check
+*.ppm

@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build against the stand-in graphics.h
+        run: g++ -std=c++11 -Wall -Wextra -Werror -I ci/fake-bgi anim.cpp -o anim
+
+      - name: Run with key presses and check the last frame
+        run: |
+          many_up=$(printf 'up %.0s' $(seq 1 30))
+          many_plus=$(printf '+ %.0s' $(seq 1 30))
+          many_minus=$(printf -- '- %.0s' $(seq 1 30))
+          for keys in "" "up up right + +" "down down down down down down $many_minus" "$many_up $many_plus"; do
+            echo "keys: ${keys:-none}"
+            FAKE_BGI_KEYS="$keys" FAKE_BGI_FRAMES=37 FAKE_BGI_OUT=frame.ppm timeout 20 ./anim
+            python3 ci/check_frame.py frame.ppm
+          done
+
+      - name: Check formatting
+        run: pipx run --spec clang-format==18.1.8 clang-format --dry-run --Werror anim.cpp ci/fake-bgi/graphics.h
